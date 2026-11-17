@@ -15,17 +15,33 @@ from pydantic import (
 from app.schemas.base import BaseResponse
 
 
-class Message(BaseModel):
-    """Message model for chat endpoint.
+class ChatMessage(BaseModel):
+    """A chat message the server builds or returns: model replies, history and the system prompt.
+
+    The content is not limited the way client input is (see ``Message``):
+    a model reply can be longer than 3000 characters or contain an HTML code
+    example, and that must not turn a successful chat into a 500 or make the
+    stored history unreadable.
 
     Attributes:
-        role: The role of the message sender (user or assistant).
+        role: The role of the message sender (user, assistant or system).
         content: The content of the message.
     """
 
     model_config = {"extra": "ignore"}
 
     role: Literal["user", "assistant", "system"] = Field(..., description="The role of the message sender")
+    content: str = Field(..., description="The content of the message")
+
+
+class Message(ChatMessage):
+    """Message sent by the client to the chat endpoints.
+
+    Attributes:
+        role: The role of the message sender (user or assistant).
+        content: The content of the message.
+    """
+
     content: str = Field(..., description="The content of the message", min_length=1, max_length=3000)
 
     @field_validator("content")
@@ -74,7 +90,7 @@ class ChatResponse(BaseResponse):
         messages: List of messages in the conversation.
     """
 
-    messages: List[Message] = Field(..., description="List of messages in the conversation")
+    messages: List[ChatMessage] = Field(..., description="List of messages in the conversation")
 
 
 class StreamResponse(BaseResponse):

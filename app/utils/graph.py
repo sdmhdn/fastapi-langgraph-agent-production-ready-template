@@ -1,6 +1,9 @@
 """This file contains the graph utilities for the application."""
 
-from typing import cast
+from typing import (
+    Sequence,
+    cast,
+)
 
 import tiktoken
 from langchain_core.messages import (
@@ -11,7 +14,10 @@ from langchain_core.messages import trim_messages as _trim_messages
 
 from app.core.config import settings
 from app.core.logging import logger
-from app.schemas import Message
+from app.schemas import (
+    ChatMessage,
+    Message,
+)
 
 # Cache tiktoken encoding at module level — thread-safe and reusable
 try:
@@ -44,11 +50,11 @@ def _count_tokens_tiktoken(messages: list) -> int:
     return num_tokens
 
 
-def dump_messages(messages: list[Message]) -> list[dict]:
+def dump_messages(messages: Sequence[ChatMessage]) -> list[dict]:
     """Dump the messages to a list of dictionaries.
 
     Args:
-        messages (list[Message]): The messages to dump.
+        messages (Sequence[ChatMessage]): The messages to dump.
 
     Returns:
         list[dict]: The dumped messages.
@@ -118,7 +124,7 @@ def process_llm_response(response: BaseMessage) -> BaseMessage:
     return response
 
 
-def prepare_messages(messages: list[Message], system_prompt: str) -> list[Message]:
+def prepare_messages(messages: list[Message], system_prompt: str) -> list[ChatMessage]:
     """Prepare the messages for the LLM.
 
     Args:
@@ -126,7 +132,7 @@ def prepare_messages(messages: list[Message], system_prompt: str) -> list[Messag
         system_prompt (str): The system prompt to use.
 
     Returns:
-        list[Message]: The prepared messages.
+        list[ChatMessage]: The prepared messages.
     """
     try:
         trimmed_messages = _trim_messages(
@@ -151,6 +157,8 @@ def prepare_messages(messages: list[Message], system_prompt: str) -> list[Messag
         else:
             raise
 
+    # The system prompt is built by the server (it includes long-term memory),
+    # so it uses ChatMessage and is not held to the client's input limits.
     # langchain-core >= 1.6 types trim_messages() as returning BaseMessage;
     # cast back to the declared return type to keep pyright passing.
-    return cast(list[Message], [Message(role="system", content=system_prompt)] + trimmed_messages)
+    return cast(list[ChatMessage], [ChatMessage(role="system", content=system_prompt)] + trimmed_messages)

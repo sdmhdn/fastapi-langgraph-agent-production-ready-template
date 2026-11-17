@@ -47,6 +47,7 @@ from app.core.metrics import llm_inference_duration_seconds
 from app.core.observability import langfuse_callback_handler
 from app.core.prompts import load_system_prompt
 from app.schemas import (
+    ChatMessage,
     GraphState,
     Message,
 )
@@ -271,7 +272,7 @@ class LangGraphAgent:
         session_id: str,
         user_id: Optional[str] = None,
         username: Optional[str] = None,
-    ) -> list[Message]:
+    ) -> list[ChatMessage]:
         """Get a response from the LLM.
 
         Args:
@@ -281,7 +282,7 @@ class LangGraphAgent:
             username (Optional[str]): The display name of the user.
 
         Returns:
-            list[Message]: The response from the LLM.
+            list[ChatMessage]: The response from the LLM.
         """
         graph = await self._get_graph()
         callbacks: list[BaseCallbackHandler] = [langfuse_callback_handler] if settings.LANGFUSE_TRACING_ENABLED else []
@@ -410,14 +411,14 @@ class LangGraphAgent:
             logger.exception("stream_processing_failed", error=str(stream_error), session_id=session_id)
             raise stream_error
 
-    async def get_chat_history(self, session_id: str) -> list[Message]:
+    async def get_chat_history(self, session_id: str) -> list[ChatMessage]:
         """Get the chat history for a given thread ID.
 
         Args:
             session_id (str): The session ID for the conversation.
 
         Returns:
-            list[Message]: The chat history.
+            list[ChatMessage]: The chat history.
         """
         graph = await self._get_graph()
 
@@ -425,11 +426,11 @@ class LangGraphAgent:
         state: StateSnapshot = await graph.aget_state(config=config)
         return self.__process_messages(state.values["messages"]) if state.values else []
 
-    def __process_messages(self, messages: list[BaseMessage]) -> list[Message]:
+    def __process_messages(self, messages: list[BaseMessage]) -> list[ChatMessage]:
         openai_style_messages = convert_to_openai_messages(messages)
         # keep just assistant and user messages
         return [
-            Message(role=message["role"], content=str(message["content"]))
+            ChatMessage(role=message["role"], content=str(message["content"]))
             for message in openai_style_messages
             if message["role"] in ["assistant", "user"] and message["content"]
         ]
