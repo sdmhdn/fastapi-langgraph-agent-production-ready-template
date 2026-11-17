@@ -292,6 +292,9 @@ class LangGraphAgent:
                 "user_id": user_id,
                 "username": username,
                 "session_id": session_id,
+                # Langfuse only reads these keys for the trace's user and session fields.
+                "langfuse_user_id": user_id,
+                "langfuse_session_id": session_id,
                 "environment": settings.ENVIRONMENT.value,
                 "debug": settings.DEBUG,
             },
@@ -361,6 +364,9 @@ class LangGraphAgent:
                 "user_id": user_id,
                 "username": username,
                 "session_id": session_id,
+                # Langfuse only reads these keys for the trace's user and session fields.
+                "langfuse_user_id": user_id,
+                "langfuse_session_id": session_id,
                 "environment": settings.ENVIRONMENT.value,
                 "debug": settings.DEBUG,
             },
